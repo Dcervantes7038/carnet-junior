@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Carnet Digital Junior PRO</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:url("junior.png") no-repeat center center fixed;
+background-size:cover;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.app{
+display:flex;
+gap:40px;
+}
+
+.panel{
+background:white;
+padding:25px;
+border-radius:10px;
+width:320px;
+box-shadow:0 10px 25px rgba(0,0,0,0.5);
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:10px;
+}
+
+button{
+margin-top:10px;
+padding:10px;
+width:100%;
+background:#c40000;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+.avatar-list{
+display:flex;
+gap:8px;
+margin-top:10px;
+flex-wrap:wrap;
+}
+
+.avatar-list img{
+width:50px;
+height:50px;
+border-radius:50%;
+cursor:pointer;
+}
+
+.carnet{
+width:360px;
+height:210px;
+background:linear-gradient(135deg,#002f87,#c40000);
+border-radius:15px;
+color:white;
+padding:15px;
+position:relative;
+}
+
+.logo{
+position:absolute;
+top:10px;
+right:10px;
+width:60px;
+}
+
+.avatar{
+width:70px;
+height:70px;
+border-radius:50%;
+border:3px solid white;
+object-fit:cover;
+}
+
+.info{
+margin-left:90px;
+margin-top:-70px;
+}
+
+#qrcode{
+position:absolute;
+bottom:10px;
+right:10px;
+}
+
+.valid{color:lime;font-weight:bold;}
+.invalid{color:red;font-weight:bold;}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<div class="panel">
+
+<h2>Crear Carnet</h2>
+
+<input id="nombre" placeholder="Nombre">
+<input id="codigo" placeholder="Código">
+<input id="programa" placeholder="Programa">
+
+<input type="file" id="foto" accept="image/*" capture="environment">
+
+<h3>Avatares</h3>
+
+<div class="avatar-list">
+
+<img src="https://i.pravatar.cc/100?img=1" onclick="setAvatar(this.src)">
+<img src="https://i.pravatar.cc/100?img=5" onclick="setAvatar(this.src)">
+<img src="https://i.pravatar.cc/100?img=10" onclick="setAvatar(this.src)">
+<img src="https://i.pravatar.cc/100?img=15" onclick="setAvatar(this.src)">
+<img src="https://i.pravatar.cc/100?img=20" onclick="setAvatar(this.src)">
+
+</div>
+
+<button onclick="generarQR()">Generar QR</button>
+<button onclick="descargar()">Descargar carnet</button>
+
+<hr>
+
+<h3>Escanear QR</h3>
+
+<button onclick="activarScanner()">Activar cámara</button>
+
+<div id="reader" style="width:250px;margin-top:10px"></div>
+
+<p id="resultado"></p>
+
+</div>
+
+
+<div class="carnet" id="carnet">
+
+<img src="junior.png" class="logo">
+
+<img id="avatar" class="avatar">
+
+<div class="info">
+
+<p id="n"></p>
+<p id="c"></p>
+<p id="p"></p>
+
+</div>
+
+<div id="qrcode"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let foto="";
+
+/* cargar base de datos */
+let baseDatos = JSON.parse(localStorage.getItem("estudiantes")) || [];
+
+function setAvatar(src){
+foto=src;
+document.getElementById("avatar").src=src;
+}
+
+document.getElementById("foto").addEventListener("change",function(){
+
+let reader=new FileReader();
+
+reader.onload=e=>{
+foto=e.target.result;
+document.getElementById("avatar").src=foto;
+}
+
+reader.readAsDataURL(this.files[0]);
+
+});
+
+function generarQR(){
+
+let nombre=document.getElementById("nombre").value;
+let codigo=document.getElementById("codigo").value;
+let programa=document.getElementById("programa").value;
+
+let datos = nombre+"|"+codigo+"|"+programa;
+
+document.getElementById("n").innerText="Nombre: "+nombre;
+document.getElementById("c").innerText="Código: "+codigo;
+document.getElementById("p").innerText="Programa: "+programa;
+
+/* guardar estudiante */
+baseDatos.push(datos);
+localStorage.setItem("estudiantes",JSON.stringify(baseDatos));
+
+document.getElementById("qrcode").innerHTML="";
+
+new QRCode(document.getElementById("qrcode"),{
+text:datos,
+width:90,
+height:90
+});
+
+}
+
+function descargar(){
+
+html2canvas(document.getElementById("carnet")).then(canvas=>{
+
+let link=document.createElement("a");
+link.download="carnet.png";
+link.href=canvas.toDataURL();
+link.click();
+
+});
+
+}
+
+function activarScanner(){
+
+let scanner=new Html5QrcodeScanner("reader",{fps:10,qrbox:200});
+
+scanner.render(onScanSuccess);
+
+}
+
+function onScanSuccess(text){
+
+let datos=text.split("|");
+
+let valido=baseDatos.includes(text);
+
+let estado=valido ? "<span class='valid'>CARNET VÁLIDO</span>" :
+"<span class='invalid'>CARNET NO REGISTRADO</span>";
+
+document.getElementById("resultado").innerHTML=
+
+estado+"<br><br>"+
+"<b>Nombre:</b> "+datos[0]+"<br>"+
+"<b>Código:</b> "+datos[1]+"<br>"+
+"<b>Programa:</b> "+datos[2];
+
+}
+
+</script>
+
+</body>
+</html>
